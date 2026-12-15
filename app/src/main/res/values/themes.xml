@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.Recap" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#FF1B3A5C</item>
+        <item name="android:windowBackground">#FFFFFFFF</item>
+    </style>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Liste avec coches -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M48,38h26v5h-26z M48,52h26v5h-26z M48,66h18v5h-18z" />
+    <path android:strokeColor="#FF66BB6A" android:strokeWidth="4" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:pathData="M33,40l4,4l7,-8 M33,54l4,4l7,-8" />
+    <path android:strokeColor="#FFEF5350" android:strokeWidth="4" android:pathData="M33,63h9v9h-9z" />
+</vector>
