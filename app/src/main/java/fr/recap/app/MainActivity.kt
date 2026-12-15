@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Pending { NONE, EXPLAIN_EXPORT, EXPLAIN_IMPORT }
+private enum class Pending { NONE, WELCOME, EXPLAIN_EXPORT, EXPLAIN_IMPORT }
 
 /** Texte affiché sur l'accueil : fichier et date de la dernière synchronisation. */
 fun syncStatus(context: android.content.Context): String {
@@ -80,7 +80,12 @@ fun RecapRoot(onQuit: () -> Unit) {
     var chronoFilter by remember { mutableStateOf(setOf<Long>()) }
     var newList by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    var pending by remember { mutableStateOf(Pending.NONE) }
+    val prefs = remember { context.getSharedPreferences("recap_app", android.content.Context.MODE_PRIVATE) }
+    // Au tout premier lancement, proposer de configurer la synchronisation (facultatif)
+    var pending by remember {
+        mutableStateOf(if (prefs.getBoolean("welcome_done", false)) Pending.NONE else Pending.WELCOME)
+    }
+    var quitAfterSave by remember { mutableStateOf(true) }
     var confirmImport by remember { mutableStateOf<Uri?>(null) }
     var syncInfo by remember { mutableStateOf(syncStatus(context)) }
 
@@ -110,7 +115,15 @@ fun RecapRoot(onQuit: () -> Unit) {
     val createLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) {
             SyncFile.set(context, uri)
-            exportAndQuit(uri)
+            if (quitAfterSave) exportAndQuit(uri)
+            else {
+                message = runCatching { SyncFile.send(context, uri) }.fold(
+                    { "La synchronisation est prête : le fichier « ${SyncFile.displayName(context, uri)} » a été créé dans votre Drive.\n\n" +
+                        "En partant, utilisez « Quitter et synchroniser » pour le mettre à jour." },
+                    { SyncFile.set(context, null); "La création du fichier a échoué (${it.message}). Vous pourrez réessayer plus tard." },
+                )
+                syncInfo = syncStatus(context)
+            }
         }
     }
     val openLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -122,7 +135,7 @@ fun RecapRoot(onQuit: () -> Unit) {
 
     fun quitAndSync() {
         val uri = SyncFile.get(context)
-        if (uri == null) pending = Pending.EXPLAIN_EXPORT else exportAndQuit(uri)
+        if (uri == null) { quitAfterSave = true; pending = Pending.EXPLAIN_EXPORT } else exportAndQuit(uri)
     }
 
     fun sync() {
@@ -183,6 +196,34 @@ fun RecapRoot(onQuit: () -> Unit) {
     }
 
     when (pending) {
+        Pending.WELCOME -> androidx.compose.material3.AlertDialog(
+            onDismissRequest = {},
+            title = { androidx.compose.material3.Text("Bienvenue dans RECAP'") },
+            text = {
+                androidx.compose.material3.Text(
+                    "Voulez-vous retrouver vos listes sur un autre téléphone, ou les mettre à l'abri, grâce à Google Drive ?\n\n" +
+                        "Vos listes seront enregistrées dans un fichier « recap_synchro.json », rangé dans un dossier RECAP de votre Drive.\n\n" +
+                        "C'est facultatif : vous pourrez le faire plus tard avec « Quitter et synchroniser »."
+                )
+            },
+            confirmButton = {
+                androidx.compose.foundation.layout.Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                    androidx.compose.material3.TextButton(onClick = {
+                        prefs.edit().putBoolean("welcome_done", true).apply()
+                        quitAfterSave = false
+                        pending = Pending.EXPLAIN_EXPORT
+                    }) { androidx.compose.material3.Text("Oui, créer le dossier et le fichier") }
+                    androidx.compose.material3.TextButton(onClick = {
+                        prefs.edit().putBoolean("welcome_done", true).apply()
+                        pending = Pending.EXPLAIN_IMPORT
+                    }) { androidx.compose.material3.Text("J'ai déjà un fichier RECAP dans mon Drive") }
+                    androidx.compose.material3.TextButton(onClick = {
+                        prefs.edit().putBoolean("welcome_done", true).apply()
+                        pending = Pending.NONE
+                    }) { androidx.compose.material3.Text("Plus tard") }
+                }
+            },
+        )
         Pending.EXPLAIN_EXPORT -> ConfirmDialog(
             title = "Première synchronisation",
             text = "Vos listes vont être enregistrées dans le fichier « recap_synchro.json », " +
@@ -193,6 +234,8 @@ fun RecapRoot(onQuit: () -> Unit) {
                 "1. Touchez ☰ (en haut à gauche), puis « Drive ».\n" +
                 "2. Ouvrez le dossier RECAP.\n" +
                 "3. Touchez « Enregistrer ».\n\n" +
+                "Si le dossier RECAP n'existe pas encore, vous pouvez aussi le créer dans cette fenêtre : " +
+                "touchez ⋮ (en haut à droite) puis « Nouveau dossier », si l'option est proposée.\n\n" +
                 "Les fois suivantes, le fichier sera mis à jour tout seul.",
             confirmLabel = "Continuer",
             onConfirm = { pending = Pending.NONE; createLauncher.launch("recap_synchro.json") },
