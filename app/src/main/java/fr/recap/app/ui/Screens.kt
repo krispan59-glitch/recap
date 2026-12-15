@@ -96,6 +96,7 @@ fun HomeScreen(
     onBackup: () -> Unit,
     onQuit: () -> Unit,
     onQuitAndSync: () -> Unit,
+    syncInfo: String,
 ) {
     Column(
         Modifier.fillMaxSize().systemBarsPadding().padding(24.dp),
@@ -114,8 +115,9 @@ fun HomeScreen(
         OutlinedButton(onClick = onSync, modifier = Modifier.fillMaxWidth()) {
             Icon(Icons.Filled.CloudDownload, contentDescription = null)
             Spacer(Modifier.width(8.dp))
-            Text("Synchroniser")
+            Text("Synchroniser (récupérer depuis Drive)")
         }
+        Text(syncInfo, fontSize = 12.sp, color = Color.Gray, textAlign = TextAlign.Center)
         TextButton(onClick = onBackup) { Text("Sauvegarde et fichier de synchronisation") }
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -434,7 +436,9 @@ fun BackupScreen(onBack: () -> Unit) {
             Text("Fichier de synchronisation", fontWeight = FontWeight.Bold, fontSize = 17.sp)
             Text(
                 if (syncUri == null) "Aucun fichier choisi. Il vous sera demandé lors du premier « Quitter et synchroniser » ou « Synchroniser »."
-                else "Fichier choisi : " + (syncUri?.lastPathSegment ?: ""),
+                else "Fichier utilisé : " + SyncFile.displayName(context, syncUri!!) +
+                    "\n\n« Quitter et synchroniser » envoie vos listes dans ce fichier. " +
+                    "« Synchroniser » les récupère (par exemple sur un autre téléphone).",
                 fontSize = 14.sp, color = Color.DarkGray,
             )
             if (syncUri != null) {
